@@ -181,30 +181,57 @@ API Endpoints:
 ### What I Chose & Why
 
 1. **SQLite + JSON for embeddings** instead of pgvector
-   - No external dependencies beyond SQLite
-   - Easy to ship and test
-   - Can upgrade to Postgres/pgvector later
+   - No external dependencies beyond SQLite (which is part of Python stdlib)
+   - Easy to ship and test without database setup
+   - Can upgrade to Postgres/pgvector later for production scale
 
-2. **Simple hash-based vectors** (not real transformers)
-   - Demo works without heavy dependencies
-   - Real embedding models would improve quality significantly
+2. **Simple hash-based vectors** (not real transformers initially)
+   - Demo works without heavy dependencies like sentence-transformers
+   - Real embedding models would significantly improve semantic search quality
+   - The architecture is designed to easily swap in actual embeddings later
 
 3. **Python-only CLI first, HTTP API as add-on**
-   - CLI for development/debugging
-   - API for integration with other systems
+   - CLI for development/debugging and quick testing
+   - HTTP API for integration with other systems (JavaScript frontend, etc.)
 
 4. **Merge by SKU only (not name)**
-   - Names vary wildly between sources
+   - Names vary wildly between sources (Polish/English, typos)
    - SKU is the canonical identifier in this domain
+   - More reliable than string matching on product names
+
+### Data Ambiguities & Resolution
+
+**Package formats**: The CSV contains many variations (`50 rxn`, `50 reactions`, `x50`, `100 szt`, etc.). I chose to normalize them into a consistent format using unit mapping. This allows filtering by package size later.
+
+**Price formats**: Prices appear with/without currency, using commas or dots as decimal separators. I normalized to numeric value + separate currency field for storage and future calculations.
+
+**Category names**: Mixed Polish/English with empty values. I mapped common Polish terms to English equivalents and preserved NULL for truly unknown categories.
+
+**SKU typos**: The task explicitly mentions "literówki" in SKU. I implemented a typo-normalization function that:
+   - Converts uppercase L to I (NO-103l6 → NO-10316)
+   - Converts O to 0, I to 1
+   - This allows matching even with common typing errors
+
+5. **How unmatched products are handled**:
+   - New products from HTML (no CSV match): marked for review
+   - Discontinued products (in CSV but not HTML): tracked separately
+   - Both can be exported for manual curation
 
 ### What I'd Improve With More Budget/Time
 
-1. **Real Embeddings** - Use `sentence-transformers` for actual semantic search
-2. **pgvector Integration** - Proper vector database instead of JSON storage
-3. **More Typo Patterns** - Handle Levenshtein distances for fuzzy matching
-4. **Deduplication GUI** - Web interface to review and merge duplicates manually
-5. **Caching Layer** - Redis for embedding caching
-6. **Product Matching ML Model** - Train classifier for better duplicate detection
+1. **Real Embeddings** - Use `sentence-transformers` with `all-MiniLM-L6-v2` for actual semantic search instead of hash-based vectors
+
+2. **pgvector Integration** - Replace JSON string storage with proper PostGIS/pgvector vector column for faster similarity searches at scale
+
+3. **Fuzzy SKU Matching** - Implement Levenshtein distance or other fuzzy matching algorithms to handle more complex typos beyond the simple character replacement I implemented
+
+4. **Deduplication GUI** - Web interface to review and manually merge duplicate products based on both SKU and semantic similarity scores
+
+5. **Caching Layer** - Redis for embedding caching to avoid recomputation
+
+6. **Product Matching ML Model** - Train a classifier using features like name similarity, producer match, package size to improve duplicate detection accuracy
+
+7. **Web UI** - Simple React/Vue frontend for product search and management (not required but would be nice)
 
 ## Testing the Demo
 
