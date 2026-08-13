@@ -1,0 +1,6 @@
+[venv]
+python = "3.10"
+
+[package]
+name = "electric-entropy"
+version = "1.0.0"
