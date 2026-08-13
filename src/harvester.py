@@ -117,6 +117,15 @@ class CatalogMerger:
             return match.group(1)
         return sku
     
+    def normalize_html_sku(self, sku: str) -> str:
+        """
+        Normalize HTML SKU for comparison with CSV SKUs.
+        
+        Handles typos like:
+            - NO-103l6 -> NO-10316 (letter 'l' instead of digit 'i')
+        """
+        return normalize_sku_for_comparison(sku)
+    
     def find_match(self, html_sku: str, csv_products_data: Dict[str, List[Dict]]) -> Tuple[Optional[int], str]:
         """
         Find matching CSV product for an HTML product SKU.
