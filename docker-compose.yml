@@ -1,0 +1,14 @@
+# docker-compose.yml for Electric Entropy
+
+version: '3.8'
+
+services:
+  catalog-api:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - APP_ENV=production
+    command: python -m src.api --host 0.0.0.0 --port 8080
